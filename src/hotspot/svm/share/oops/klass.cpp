@@ -134,6 +134,20 @@ bool Klass::is_subtype_of(const Klass* other) const {
       jint checked_class_id = checked_type_ids->int_at(type_id_depth);
       return checked_class_id == type_id;
     } else {
+      if (is_array_klass()) {
+        const Klass* target = this;
+        const Klass* source = other;
+        do {
+          if (!source->is_objArray_klass()) {
+            return false;
+          }
+          target = (const Klass*)load_oop(target, SVMGlobalData::_offsets._dynamicHub._component_hub);
+          source = (const Klass*)load_oop(source, SVMGlobalData::_offsets._dynamicHub._component_hub);
+        } while (target->is_array_klass());
+        // The target is now an ordinary interface. A remaining source array can implement
+        // Cloneable or Serializable, using the same membership data as ordinary interface checks.
+        return target->is_subtype_of(source);
+      }
       uint32_t interface_id = static_cast<uint32_t>(load_jint(this, SVMGlobalData::_offsets._dynamicHub._open_type_world_interface_id));
       if (SVMGlobalData::_use_interface_hashing && interface_id <= SVMGlobalData::_interface_hashing_max_id) {
         // perform interface hashing check
