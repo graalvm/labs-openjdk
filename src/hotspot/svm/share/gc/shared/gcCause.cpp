@@ -41,6 +41,9 @@ const char* GCCause::to_string(GCCause::Cause cause) {
     case _jvmti_force_gc:
       return "JvmtiEnv ForceGarbageCollection";
 
+    case _heap_inspection:
+      return "Heap Inspection Initiated GC";
+
     case _heap_dump:
       return "Heap Dump Initiated GC";
 
