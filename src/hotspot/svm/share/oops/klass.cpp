@@ -123,9 +123,9 @@ bool Klass::is_subtype_of(const Klass* other) const {
   } else {
     // open type world
     jshort type_id_depth = load_jshort(this, SVMGlobalData::_offsets._dynamicHub._open_type_world_type_id_depth);
-    jshort checked_num_class_types = load_jshort(other, SVMGlobalData::_offsets._dynamicHub._open_type_world_num_class_types);
     if (type_id_depth >= 0) {
       // perform class check
+      jshort checked_num_class_types = load_jshort(other, SVMGlobalData::_offsets._dynamicHub._open_type_world_num_class_types);
       if (type_id_depth >= checked_num_class_types) {
         return false;
       }
@@ -134,32 +134,40 @@ bool Klass::is_subtype_of(const Klass* other) const {
       jint checked_class_id = checked_type_ids->int_at(type_id_depth);
       return checked_class_id == type_id;
     } else {
+      const Klass* target = this;
+      const Klass* source = other;
       if (is_array_klass()) {
-        const Klass* target = this;
-        const Klass* source = other;
-        do {
-          if (!source->is_objArray_klass()) {
-            return false;
-          }
-          target = (const Klass*)load_oop(target, SVMGlobalData::_offsets._dynamicHub._component_hub);
-          source = (const Klass*)load_oop(source, SVMGlobalData::_offsets._dynamicHub._component_hub);
-        } while (target->is_array_klass());
-        // The target is now an ordinary interface. A remaining source array can implement
-        // Cloneable or Serializable, using the same membership data as ordinary interface checks.
-        return target->is_subtype_of(source);
+        if (!source->is_array_klass()) {
+          return false;
+        }
+        int target_dimensions = ArrayKlass::cast(target)->dimension();
+        int source_dimensions = ArrayKlass::cast(source)->dimension();
+        assert(target_dimensions > 0, "interface array must have a positive rank");
+        if (source_dimensions < target_dimensions) {
+          return false;
+        }
+        target = (const Klass*)load_oop(target, SVMGlobalData::_offsets._dynamicHub._array_elemental_hub);
+        assert(target != nullptr, "interface array must have an elemental hub");
+        if (source_dimensions == target_dimensions) {
+          source = (const Klass*)load_oop(source, SVMGlobalData::_offsets._dynamicHub._array_elemental_hub);
+          assert(source != nullptr, "array must have an elemental hub");
+        }
+        // A higher-rank source has array elements, which implement Cloneable and Serializable.
+        // Its array hub carries those same memberships for the lookup below.
       }
-      uint32_t interface_id = static_cast<uint32_t>(load_jint(this, SVMGlobalData::_offsets._dynamicHub._open_type_world_interface_id));
+      uint32_t interface_id = static_cast<uint32_t>(load_jint(target, SVMGlobalData::_offsets._dynamicHub._open_type_world_interface_id));
       if (SVMGlobalData::_use_interface_hashing && interface_id <= SVMGlobalData::_interface_hashing_max_id) {
         // perform interface hashing check
-        uint32_t hash_param = static_cast<uint32_t>(load_jint(other, SVMGlobalData::_offsets._dynamicHub._open_type_world_interface_hash_param));
-        typeArrayOop hash_table = (typeArrayOop)load_oop(other, SVMGlobalData::_offsets._dynamicHub._open_type_world_interface_hash_table);
+        uint32_t hash_param = static_cast<uint32_t>(load_jint(source, SVMGlobalData::_offsets._dynamicHub._open_type_world_interface_hash_param));
+        typeArrayOop hash_table = (typeArrayOop)load_oop(source, SVMGlobalData::_offsets._dynamicHub._open_type_world_interface_hash_table);
         int hash = compute_interface_hash(interface_id, hash_param);
         jlong hash_table_entry = hash_table->long_at(hash);
         return static_cast<uint32_t>(hash_table_entry) == interface_id;
       } else {
         // perform iterative interface check
-        jshort checked_num_iterable_interface_types = load_jshort(other, SVMGlobalData::_offsets._dynamicHub._open_type_world_num_iterable_interface_types);
-        typeArrayOop checked_interface_ids = (typeArrayOop)load_oop(other, SVMGlobalData::_offsets._dynamicHub._open_type_world_type_check_slots);
+        jshort checked_num_class_types = load_jshort(source, SVMGlobalData::_offsets._dynamicHub._open_type_world_num_class_types);
+        jshort checked_num_iterable_interface_types = load_jshort(source, SVMGlobalData::_offsets._dynamicHub._open_type_world_num_iterable_interface_types);
+        typeArrayOop checked_interface_ids = (typeArrayOop)load_oop(source, SVMGlobalData::_offsets._dynamicHub._open_type_world_type_check_slots);
 
         for (int i = 0; i < checked_num_iterable_interface_types; i++) {
           jint checked_interface_id = checked_interface_ids->int_at(checked_num_class_types + (i * 2));
@@ -201,4 +209,3 @@ const char* Klass::internal_name() const {
 }
 
 } // namespace svm_gc
-

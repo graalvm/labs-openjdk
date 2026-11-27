@@ -43,6 +43,11 @@ class ArrayKlass: public Klass {
 
   inline jint max_length() const;
 
+  int dimension() const {
+    jubyte value = RawAccess<>::load_at((oop)this, SVMGlobalData::_offsets._dynamicHub._array_dimensions);
+    return value;
+  }
+
   static ArrayKlass* cast(Klass* k) {
     return const_cast<ArrayKlass*>(cast(const_cast<const Klass*>(k)));
   }
