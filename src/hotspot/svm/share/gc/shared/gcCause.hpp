@@ -36,6 +36,7 @@ class GCCause : public AllStatic {
   enum Cause {
     // GC causes that must be kept in sync with native-image
     _java_lang_system_gc = 0,
+    _heap_inspection = 1,
     _test_gc_in_deoptimizer = 2,
     _hinted_gc = 3,
     _jvmti_force_gc = 4,
@@ -59,7 +60,6 @@ class GCCause : public AllStatic {
 
     // GC causes that are unused and only kept to reduce the number of necessary code changes
     _gc_locker,
-    _heap_inspection,
 
     _no_cause_specified,
 
