@@ -97,7 +97,8 @@ struct SVMDynamicHubOffsets {
   int _class_type;
   int _reference_type;
   int _layout_encoding;
-  int _component_hub;
+  int _array_dimensions;
+  int _array_elemental_hub;
   int _reference_map_compressed_offset;
   int _closed_type_world_type_check_start;
   int _closed_type_world_type_check_range;

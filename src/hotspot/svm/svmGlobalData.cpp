@@ -140,7 +140,8 @@ void SVMGlobalData::verify_offsets(bool use_perf_data) {
   assert(SVMGlobalData::_offsets._dynamicHub._class_type > oopDesc::klass_offset_in_bytes(), "must be");
   assert(SVMGlobalData::_offsets._dynamicHub._reference_type > oopDesc::klass_offset_in_bytes(), "must be");
   assert(SVMGlobalData::_offsets._dynamicHub._layout_encoding > oopDesc::klass_offset_in_bytes(), "must be");
-  assert(SVMGlobalData::_offsets._dynamicHub._component_hub > oopDesc::klass_offset_in_bytes(), "must be");
+  assert(SVMGlobalData::_closed_type_world || SVMGlobalData::_offsets._dynamicHub._array_dimensions > oopDesc::klass_offset_in_bytes(), "must be");
+  assert(SVMGlobalData::_closed_type_world || SVMGlobalData::_offsets._dynamicHub._array_elemental_hub > oopDesc::klass_offset_in_bytes(), "must be");
   assert(SVMGlobalData::_offsets._dynamicHub._reference_map_compressed_offset > oopDesc::klass_offset_in_bytes(), "must be");
   assert(!SVMGlobalData::_closed_type_world || SVMGlobalData::_offsets._dynamicHub._closed_type_world_type_check_start > oopDesc::klass_offset_in_bytes(), "must be");
   assert(!SVMGlobalData::_closed_type_world || SVMGlobalData::_offsets._dynamicHub._closed_type_world_type_check_range > oopDesc::klass_offset_in_bytes(), "must be");
@@ -222,4 +223,3 @@ void SVMGlobalData::verify_offsets(bool use_perf_data) {
 }
 
 } // namespace svm_gc
-
